@@ -288,6 +288,41 @@ def plot_idleness_vs_fleet(results: dict) -> None:
         axis.set_title(title)
         axis.legend()
 
+        annotation = axis.annotate(
+            '',
+            xy=(0, 0),
+            xytext=(12, 12),
+            textcoords='offset points',
+            bbox={'boxstyle': 'round', 'fc': 'white', 'alpha': 0.9},
+            arrowprops={'arrowstyle': '->'},
+        )
+        annotation.set_visible(False)
+
+        def show_point(event, axis=axis, annotation=annotation, title=title):
+            if event.inaxes is not axis:
+                annotation.set_visible(False)
+                figure.canvas.draw_idle()
+                return
+
+            for line in axis.lines:
+                contains, details = line.contains(event)
+                if contains and len(details['ind']):
+                    point_index = details['ind'][0]
+                    k = line.get_xdata()[point_index]
+                    value = line.get_ydata()[point_index]
+                    annotation.xy = (k, value)
+                    annotation.set_text('{}\nK: {:g}\n{}: {:.2f}'.format(
+                        line.get_label(), k, title, value,
+                    ))
+                    annotation.set_visible(True)
+                    figure.canvas.draw_idle()
+                    return
+
+            annotation.set_visible(False)
+            figure.canvas.draw_idle()
+
+        figure.canvas.mpl_connect('motion_notify_event', show_point)
+
     figure.tight_layout()
     figure.savefig('idleness_vs_fleet.png', dpi=150)
     plt.show()

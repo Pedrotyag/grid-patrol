@@ -1,0 +1,29 @@
+1. As fórmulas do palpite bateram? Se não, qual é a fórmula certa e por quê?
+a ociosidade máxima era (n*n)/K - 1 e não (n*n)/K
+a média eu errei totalmente, a certa parece ser (n*n/K - 1)/2 ou seja, a máx/2 e não N/2 (que inclusive será constante em relação ao numero de drones, o que agora realmente parece um absurdo)
+
+
+2. O que aconteceu no ciclo agrupado? O que isso diz sobre ter muitos drones sem coordenação?
+
+como esperado ele se comportou como 1 drone em cycle_spaced, independente da quantidade de drones
+alem disso, a partir de k=4, a random é melhor pra média da ociosidade, na max, ele ainda ganha da random, mas como é constante e a random parece cair em relação a K, conjecturo que em algum k> 10 o random se torne melhor também na ociocidade max
+isso diz que uma abordagem rebuscada mas ruim, pode ser até pior que uma estratégia simples como a random
+
+
+3. No gráfico log-log, uma reta de inclinação −1 significa “dobrar a frota divide a ociosidade
+por dois”. Qual configuração segue essa reta? A aleatória cai mais rápido ou mais devagar?
+
+rapido
+
+
+4. Com K = 10 no ciclo espaçado, um drone quebra e para de voar. Sem simular: o que
+acontece com a ociosidade máxima? Os outros nove percebem?
+
+nessa estratégia os drones não se comunicam e não reagem a nada, então eles não percebem
+mas a ociosidade máxima tende a aumentar pra (n*n)/(K-1) - 1
+
+5. No artigo de Machado et al., como a ociosidade é definida e medida? Há diferença em relação
+ao que o seu simulate calcula?
+
+a ociocidade é definida como o intervalo entre duas visitas, além disso a aresta dele é unitária, ou seja, a cada ciclo o drone demora a mesma quantidade de tempo pra fazer duas visitas diferentes
+isso acontece aqui também, então acho que não tem muita diferença
