@@ -3,8 +3,8 @@ import random
 
 N = 10
 STEPS = 10_000
-WARMUP = 3_000
 SEEDS = [0, 1, 2]
+WARMUP = 3_000
 FLEET_SIZES = [1, 2, 4, 5, 10]
 
 #funções auxiliares
@@ -69,7 +69,6 @@ def show_positions(
 
 def neighbor(pos: tuple, n: int) -> list[tuple]:
     """Devolve as posições válidas acima, abaixo, à esquerda e à direita de pos"""
-    
     positions = []
 
     if pos[0] - 1 >= 0:
@@ -260,6 +259,39 @@ def summarize(result: dict, warmup: int) -> dict:
 
     return summ
 
+def plot_idleness_vs_fleet(results: dict) -> None:
+    import matplotlib.pyplot as plt
+
+    figure, axes = plt.subplots(1, 2, figsize=(12, 5))
+    metrics = (
+        ('mean_idleness', 'Ociosidade média'),
+        ('max_idleness', 'Ociosidade máxima'),
+    )
+
+    for axis, (metric, title) in zip(axes, metrics):
+        random_values = np.asarray(results['random'][metric], dtype=float)
+        if random_values.ndim > 1:
+            random_values = random_values.mean(axis=0)
+
+        series = (
+            ('cycle_spaced', results['cycle_spaced'][metric]),
+            ('cycle_clumped', results['cycle_clumped'][metric]),
+            ('random', random_values),
+        )
+        for name, values in series:
+            axis.plot(FLEET_SIZES, values, marker='o', label=name)
+
+        axis.set_xscale('log')
+        axis.set_yscale('log')
+        axis.set_xlabel('Número de drones (K)')
+        axis.set_ylabel(title)
+        axis.set_title(title)
+        axis.legend()
+
+    figure.tight_layout()
+    figure.savefig('idleness_vs_fleet.png', dpi=150)
+    plt.show()
+
 if __name__ == "__main__":
 
 
@@ -326,53 +358,49 @@ if __name__ == "__main__":
     for strategy in resume:
         pass
         print(f"{strategy}\t{resume[strategy]['k']}\t{resume[strategy]['seed']}\t{round(resume[strategy]['mean_idleness'], 2)}\t\t{round(resume[strategy]['max_idleness'], 2)}")
-    
-  
 
-if __name__ == "z__main__":
-    assert len(neighbor((0, 0), 10)) == 2
-    assert len(neighbor((0, 5), 10)) == 3
-    assert len(neighbor((5, 5), 10)) == 4
-    
-    
+    plot_results = {
+        strategy: {
+            'mean_idleness': [0] * len(FLEET_SIZES),
+            'max_idleness': [0] * len(FLEET_SIZES),
+        }
+        for strategy in ('cycle_spaced', 'cycle_clumped', 'random')
+    }
+    current_k_index = FLEET_SIZES.index(fleet_size)
+    for metric in ('mean_idleness', 'max_idleness'):
+        plot_results['random'][metric][current_k_index] = np.mean([
+            resume['random-{}'.format(seed)][metric] for seed in SEEDS
+        ])
+        plot_results['cycle_spaced'][metric][current_k_index] = resume['cycle_spaced'][metric]
+        plot_results['cycle_clumped'][metric][current_k_index] = resume['cycle_clumped'][metric]
 
-    zigzag_estrategy = ZigueZague(N)
-    zigzag_estrategy_history = simular(zigzag_estrategy, N, PASSOS, initial_pos=(0, 0))
-    random_histories = {}
-    results = []
+    for k_index, fleet_size in enumerate(FLEET_SIZES):
+        if fleet_size == FLEET_SIZES[current_k_index]:
+            continue
 
-    for seed in SEMENTES:
-        rng = np.random.default_rng(seed)
-        random_estrategy = Aleatória(rng)
-        history = simular(random_estrategy, N, PASSOS, initial_pos=(0, 0))
-        random_histories[seed] = history
-        results.append((
-            'aleatoria',
-            seed,
-            np.mean(history['media_t'][DESCARTE:]),
-            np.max(history['max_t'][DESCARTE:]),
-        ))
+        random_summaries = []
+        for seed in SEEDS:
+            rng = np.random.default_rng(seed)
+            random_walk = RandomWalk(rng)
+            drones = [Drone((0, 0), random_walk) for _ in range(fleet_size)]
+            random_summaries.append(summarize(simulate(drones, N, STEPS), WARMUP))
 
-    results.append((
-        'ziguezague',
-        SEMENTES[0],
-        np.mean(zigzag_estrategy_history['media_t'][DESCARTE:]),
-        np.max(zigzag_estrategy_history['max_t'][DESCARTE:]),
-    ))
+        for metric in ('mean_idleness', 'max_idleness'):
+            plot_results['random'][metric][k_index] = np.mean([
+                summary[metric] for summary in random_summaries
+            ])
 
-    plotar_metricas(
-        random_histories[SEMENTES[0]],
-        zigzag_estrategy_history,
-        nome_1='Aleatória',
-        nome_2='Zigue-zague',
-        descarte=DESCARTE,
-    )
+        spaced_drones = [
+            Drone(start, Cycle(route))
+            for start in spaced_starts(route, fleet_size)
+        ]
+        spaced_summary = summarize(simulate(spaced_drones, N, STEPS), WARMUP)
+        plot_results['cycle_spaced']['mean_idleness'][k_index] = spaced_summary['mean_idleness']
+        plot_results['cycle_spaced']['max_idleness'][k_index] = spaced_summary['max_idleness']
 
-    print('{:<12} {:>7} {:>18} {:>19}'.format(
-        'estrategia', 'semente', 'ociosidade_media', 'ociosidade_maxima'
-    ))
-    for strategy_name, seed, average, maximum in results:
-        print('{:<12} {:>7} {:>18.2f} {:>19.0f}'.format(
-            strategy_name, seed, average, maximum
-        ))
-    
+        clumped_drones = [Drone((0, 0), Cycle(route)) for _ in range(fleet_size)]
+        clumped_summary = summarize(simulate(clumped_drones, N, STEPS), WARMUP)
+        plot_results['cycle_clumped']['mean_idleness'][k_index] = clumped_summary['mean_idleness']
+        plot_results['cycle_clumped']['max_idleness'][k_index] = clumped_summary['max_idleness']
+
+    plot_idleness_vs_fleet(plot_results)
