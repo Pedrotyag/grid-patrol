@@ -1,15 +1,4 @@
-Entendo, e é justo: se você quer aprender o jeito padrão, quem precisa mostrar o padrão sou eu. Daqui para frente, os enunciados dizem a estrutura exata e você escreve o corpo.
-
-Sobre as classes: usar classes não foi erro. A regra prática é esta:
-
-- **Classe para o que tem comportamento e varia**, como as estratégias: cada uma decide o próximo passo de um jeito.
-- **Array numpy para dados em massa**, como a grade: são só números, sem comportamento.
-
-O `Cell` era um dado vestido de objeto; por isso ficou lento.
-
----
-
-## Exercício 2: aleatório contra zigue-zague
+# Atividade 2: aleatório contra zigue-zague
 
 **Objetivo.** Comparar duas estratégias para um drone numa grade de 10×10: a sua aleatória e um percurso fixo que passa por todas as células e volta ao início.
 

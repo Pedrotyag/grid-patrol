@@ -1,4 +1,4 @@
-# Roadmap do mini-simulador
+# Roadmap
 
 Objetivo final: reproduzir, com código meu, um resultado central do CURUPIRA.
 Não é reescrever o CURUPIRA inteiro (27 estratégias, ~8.500 linhas), e sim a espinha:
