@@ -1,0 +1,13 @@
+1. No ciclo espaçado com K drones, qual é a ociosidade máxima? E a média? Escreva as duas
+como fórmulas em função de n e K. Use o raciocínio da atividade 2.
+
+acho que a ociocidade maxima é (n*n)/K que é examente o espaçamento entre os drones
+, já a ociocidade média acho que é n/2
+como que um PDF de anotação que mostra como cheguei nesses valores
+
+2. No ciclo agrupado com K = 5, qual é a máxima?
+n*n - 1 ainda, os agentes estão sempre no mesmo lugar, se eu entendi direito
+
+3. Na aleatória, dobrar a frota divide a ociosidade média por dois? E a máxima?
+
+acho que divide por 2 também

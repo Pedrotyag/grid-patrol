@@ -1,0 +1,26 @@
+1  - qual será a ociosidade média?
+
+acho que será menor pois, passa por todas as celulas obrigatoriamente
+
+depois do resultado:
+a ociocidade média é n*n/2, o que é bem abaixo da aleatoria (que é 4x pior)
+2 - e a máxima?
+
+acho que a máxima vai consistentemente diminuir
+pois, agora não existe uma probabilidade de uma celula ficar sem visita
+diria até que a ociocidade máxima é deterministica
+
+depois do resultado
+a máxima é realmente deterministica, e é n*n - 1, e quanto maior o n, maior tende a ser a diferença entre as duas estratégias
+
+3 - quantas vezes melhor que o aleatório (média 220)?
+acho que 110
+
+depois do resultado:
+a maxima é 18x melhor e a média é 4-5x melhor
+
+4 - algum drone sozinho pode fazer melhor que isso? por quê?
+acho que não, ele visita cada celula 1x, uma depois da outra, então acho que é o máximo teórico
+
+depois do resultado:
+não, pois o drone tem que visitar todos as celulas até visitar novamente uma celula, então acho que não há uma estratégia que de uma ociosidade maxima menor

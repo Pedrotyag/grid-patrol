@@ -1,0 +1,16 @@
+1  - qual será a ociosidade média?
+
+acho que será menor pois, passa por todas as celulas obrigatoriamente
+
+2 - e a máxima?
+
+acho que a máxima vai consistentemente diminuir
+pois, agora não existe uma probabilidade de uma celula ficar sem visita
+diria até que a ociocidade máxima é deterministica
+
+3 - quantas vezes melhor que o aleatório (média 220)?
+acho que 110
+
+4 - algum drone sozinho pode fazer melhor que isso? por quê?
+acho que não, ele visita cada celula 1x, uma depois da outra, então acho que é o máximo teórico
+

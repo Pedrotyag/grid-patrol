@@ -1,0 +1,301 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Atividade 3: vários drones no mesmo ciclo}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Machado et al.\ (2002)}
+\end{center}
+
+\section{Objetivo}
+
+Até aqui havia um drone. Agora a frota tem $K$ drones na grade de $10\times10$, e a pergunta é:
+\textbf{como a ociosidade cai quando a frota cresce?} Você vai comparar três configurações:
+
+\begin{itemize}
+  \item \textbf{ciclo espaçado}: os $K$ drones seguem a rota do zigue-zague, distribuídos em intervalos iguais ao longo dela;
+  \item \textbf{ciclo agrupado}: os $K$ drones seguem a mesma rota, mas todos partem da mesma célula;
+  \item \textbf{aleatória}: os $K$ drones fazem passeio aleatório, todos partindo de $(0,0)$.
+\end{itemize}
+
+
+\newcommand{\rota}{%
+  \draw[step=1, gray!45, thin, shift={(-0.5,-5.5)}] (0,0) grid (6,6);
+  \draw[rotacor, line width=1.1pt]
+    (0,0) -- (5,0) -- (5,-1) -- (1,-1) -- (1,-2) -- (5,-2) -- (5,-3) -- (1,-3)
+    -- (1,-4) -- (5,-4) -- (5,-5) -- (0,-5) -- cycle;
+  \foreach \xa/\ya/\xb/\yb in {2/0/2.7/0, 3.3/-1/2.6/-1, 2.7/-2/3.4/-2, 3.3/-3/2.6/-3,
+                               2.7/-4/3.4/-4, 2.8/-5/2.1/-5, 0/-2.8/0/-2.1}
+    \draw[rotacor!70!black, line width=1.1pt, -{Stealth[length=6pt]}] (\xa,\ya) -- (\xb,\yb);
+}
+\newcommand{\drone}[3]{\node[circle, fill=dronecor, text=white, inner sep=1.2pt, font=\scriptsize\bfseries] at (#1,#2) {#3};}
+
+\begin{figure}[h]
+\centering
+\definecolor{rotacor}{HTML}{9DB7D5}
+\definecolor{dronecor}{HTML}{C0392B}
+\begin{tikzpicture}[scale=0.62]
+  \begin{scope}
+    \rota
+    \drone{0}{0}{0}\drone{2}{-1}{1}\drone{3}{-3}{2}\drone{4}{-5}{3}
+    \node[font=\small\bfseries] at (2.5,1.1) {ciclo espaçado};
+    \node[font=\footnotesize] at (2.5,-6.3) {partidas: índices 0, 9, 18 e 27 da rota};
+  \end{scope}
+  \begin{scope}[xshift=9.5cm]
+    \rota
+    \drone{0}{0}{0}
+    \node[font=\scriptsize, text=dronecor, anchor=east] at (-0.55,0) {0, 1, 2, 3};
+    \node[font=\small\bfseries] at (2.5,1.1) {ciclo agrupado};
+    \node[font=\footnotesize] at (2.5,-6.3) {partidas: todos no índice 0};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exemplo com grade $6\times6$ (rota de 36 células) e $K=4$. A linha é a rota do zigue-zague e as setas, o sentido. Os círculos são as posições de partida.}
+\end{figure}
+
+\textbf{Como os drones se movem.} Todos voam \emph{ao mesmo tempo}, pela \emph{mesma} rota e no \emph{mesmo} sentido:
+a cada passo, cada drone avança uma célula. Ninguém espera a vez de sair. O que muda entre as duas configurações de
+ciclo é só o ponto de partida. No espaçado, os drones começam em pontos diferentes da rota, separados pelo mesmo número de
+células; como todos andam na mesma velocidade, essa distância nunca muda, e eles giram como os vagões de um trem de brinquedo
+num trilho circular. No agrupado, todos começam na mesma célula e, pelo mesmo motivo, ficam juntos para sempre.
+
+\section{Antes de programar: palpite}
+
+Escreva em \cod{palpite.txt}, sem simular:
+
+\begin{enumerate}
+  \item No ciclo espaçado com $K$ drones, qual é a ociosidade máxima? E a média? Escreva as duas como \emph{fórmulas} em função de $n$ e $K$. Use o raciocínio da atividade 2.
+  \item No ciclo agrupado com $K = 5$, qual é a máxima?
+  \item Na aleatória, dobrar a frota divide a ociosidade média por dois? E a máxima?
+\end{enumerate}
+
+\section{Convenções de código}
+
+A partir desta atividade, o código segue a PEP 8, o guia de estilo oficial do Python:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+O quê & Formato & Exemplo \\
+\midrule
+funções e variáveis & \cod{snake\_case} & \cod{next\_position}, \cod{mean\_t} \\
+classes & \cod{CapWords} & \cod{RandomWalk}, \cod{Drone} \\
+constantes & \cod{MAIÚSCULAS} & \cod{FLEET\_SIZES} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Nomes em inglês e sem acento (\cod{Aleatória} funciona, mas quebra em outros teclados e ferramentas).
+Não use nomes que já existem no Python, como \cod{map}, \cod{next}, \cod{max} e \cod{list}:
+por isso o método se chama \cod{next\_position} e a matriz se chama \cod{grid}.
+Docstrings e comentários podem ficar em português.
+
+\section{Arquivo}
+
+Crie \cod{atividade-3/simulator.py}. Copie da atividade 2 o que for reaproveitar e renomeie conforme a seção 3.
+As funções de gráfico e de animação antigas \emph{não} vêm junto.
+
+\section{Estrutura, de cima para baixo}
+
+\subsection*{5.1 Parâmetros}
+
+\begin{lstlisting}
+N = 10
+STEPS = 10_000
+WARMUP = 3_000
+SEEDS = [0, 1, 2]
+FLEET_SIZES = [1, 2, 4, 5, 10]
+\end{lstlisting}
+
+\subsection*{5.2 Funções auxiliares}
+
+\begin{lstlisting}
+def neighbors(pos: tuple, n: int) -> list[tuple]:
+    """Posicoes validas acima, abaixo, a esquerda e a direita de pos."""
+
+def build_zigzag_route(n: int) -> list[tuple]:
+    """Lista com as n*n posicoes do ciclo, em ordem, comecando em (0, 0)."""
+
+def spaced_starts(route: list[tuple], k: int) -> list[tuple]:
+    """k posicoes de partida igualmente espacadas ao longo da rota."""
+\end{lstlisting}
+
+\begin{itemize}
+  \item \cod{build\_zigzag\_route}: agora a rota precisa existir como \emph{lista}. Você pode gerá-la com a sua lógica de \cod{if} da atividade 2 (parta de $(0,0)$ e aplique a regra $n^2 - 1$ vezes) ou com laços \cod{for}.
+  \item \cod{spaced\_starts}: o drone $j$ parte de \cod{route[j * len(route) // k]}, para $j = 0, \dots, k-1$.
+\end{itemize}
+
+\subsection*{5.3 Estratégias}
+
+\begin{lstlisting}
+class RandomWalk:
+    def __init__(self, rng): ...
+    def next_position(self, pos: tuple, grid) -> tuple:
+        """Sorteia um vizinho de pos."""
+
+class Cycle:
+    def __init__(self, route: list[tuple]):
+        # guarda self.route e monta self.index_of: dict {posicao: indice na rota}
+        ...
+    def next_position(self, pos: tuple, grid) -> tuple:
+        """Posicao seguinte a pos na rota; depois da ultima vem a primeira."""
+\end{lstlisting}
+
+\textbf{Ponto de projeto.} A estratégia não guarda onde o drone está. Ela recebe \cod{pos} e responde o próximo passo.
+Assim, \emph{um único} objeto \cod{Cycle} serve a todos os drones da frota. O dicionário \cod{index\_of} faz a
+consulta ``em que ponto da rota está esta posição?'' em tempo constante:
+
+\begin{lstlisting}
+self.index_of = {p: i for i, p in enumerate(route)}
+\end{lstlisting}
+
+\subsection*{5.4 O drone}
+
+\begin{lstlisting}
+class Drone:
+    def __init__(self, start: tuple, strategy):
+        # guarda self.pos e self.strategy
+        ...
+    def step(self, grid) -> None:
+        """Pede a proxima posicao a estrategia e atualiza self.pos."""
+\end{lstlisting}
+
+O drone guarda o \emph{estado} (onde está); a estratégia guarda a \emph{regra} (para onde ir). Essa separação é a mesma do CURUPIRA.
+
+\subsection*{5.5 A simulação}
+
+\begin{lstlisting}
+def simulate(drones: list, n: int, steps: int) -> dict:
+    """Roda a missao e devolve {'mean_t': array, 'max_t': array}."""
+\end{lstlisting}
+
+Por dentro, com \cod{for step in range(steps)} e nesta ordem:
+
+\begin{enumerate}
+  \item \cod{grid += 1}
+  \item para cada drone, um de cada vez: \cod{drone.step(grid)} e logo em seguida \cod{grid[drone.pos] = 0}
+  \item guardar \cod{grid.mean()} e \cod{grid.max()}
+\end{enumerate}
+
+No começo, antes do laço, zere também as células de partida dos drones.
+No fim, converta as listas com \cod{np.array(...)}.
+
+\subsection*{5.6 O resumo}
+
+\begin{lstlisting}
+def summarize(result: dict, warmup: int) -> dict:
+    """Devolve {'mean_idleness': ..., 'max_idleness': ...} ignorando o transitorio."""
+\end{lstlisting}
+
+Média de \cod{mean\_t[warmup:]} e maior valor de \cod{max\_t[warmup:]}.
+
+\subsection*{5.7 Testes}
+
+No começo do bloco principal, com \cod{assert}:
+
+\begin{itemize}
+  \item os três testes de \cod{neighbors} da atividade 2;
+  \item a rota tem $n^2$ posições, nenhuma repetida, e cada uma é vizinha da seguinte (a última, da primeira);
+  \item \cod{spaced\_starts(route, 4)} devolve 4 posições diferentes;
+  \item dentro de \cod{simulate}: cada drone anda exatamente uma célula por passo;
+  \item \textbf{o teste do seu palpite}: para cada $K$ de \cod{FLEET\_SIZES}, a máxima do ciclo espaçado é igual à fórmula que você escreveu no palpite~1. Se o \cod{assert} falhar, descubra se o erro está na fórmula ou no código.
+\end{itemize}
+
+\subsection*{5.8 Bloco principal}
+
+Para cada $K$ em \cod{FLEET\_SIZES}:
+
+\begin{itemize}
+  \item \cod{cycle\_spaced}: uma execução (sem semente);
+  \item \cod{cycle\_clumped}: uma execução, todos partindo de \cod{route[0]};
+  \item \cod{random}: uma execução por semente, com \cod{rng = np.random.default\_rng(seed)} compartilhado pelos $K$ drones.
+\end{itemize}
+
+Guarde cada resultado como um dicionário numa lista \cod{rows} e imprima a tabela neste formato
+(nas configurações sem semente, a coluna mostra \cod{-}):
+
+\begin{lstlisting}
+strategy        k   seed   mean_idleness   max_idleness
+cycle_spaced    1   -              49.50             99
+cycle_clumped   1   -              49.50             99
+random          1   0             214.62           1843
+random          1   1             ...
+...
+\end{lstlisting}
+
+\subsection*{5.9 Figura}
+
+Uma figura com dois painéis lado a lado, salva em arquivo:
+
+\begin{lstlisting}
+fig.savefig("idleness_vs_fleet.png", dpi=150)
+\end{lstlisting}
+
+\begin{itemize}
+  \item à esquerda, ociosidade média em função de $K$; à direita, a máxima;
+  \item três curvas em cada painel (\cod{cycle\_spaced}, \cod{cycle\_clumped}, \cod{random}), com marcador \cod{'o'}, porque agora são poucos pontos;
+  \item na aleatória, plote a média das três sementes;
+  \item os dois eixos em escala logarítmica: \cod{ax.set\_xscale('log')} e \cod{ax.set\_yscale('log')};
+  \item rótulos nos eixos e legenda.
+\end{itemize}
+
+\section{Hábito novo: git}
+
+O git guarda o histórico do código. Na pasta \cod{meu-simulador}, uma vez só:
+
+\begin{lstlisting}[language=bash]
+git init
+echo ".venv/" > .gitignore
+git add .
+git commit -m "Atividades 1 e 2"
+\end{lstlisting}
+
+Ao terminar esta atividade: \cod{git add .} e \cod{git commit -m "Atividade 3: frota no ciclo"}.
+A regra é um \emph{commit} a cada ponto em que o código funciona.
+
+\section{Depois de rodar, responda em \cod{resultado.txt}}
+
+\begin{enumerate}
+  \item As fórmulas do palpite bateram? Se não, qual é a fórmula certa e por quê?
+  \item O que aconteceu no ciclo agrupado? O que isso diz sobre ter muitos drones \emph{sem} coordenação?
+  \item No gráfico log-log, uma reta de inclinação $-1$ significa ``dobrar a frota divide a ociosidade por dois''. Qual configuração segue essa reta? A aleatória cai mais rápido ou mais devagar?
+  \item Com $K = 10$ no ciclo espaçado, um drone quebra e para de voar. Sem simular: o que acontece com a ociosidade máxima? Os outros nove percebem?
+  \item No artigo de Machado et al., como a ociosidade é definida e medida? Há diferença em relação ao que o seu \cod{simulate} calcula?
+\end{enumerate}
+
+A pergunta 4 prepara as atividades 4 e 5: o ciclo é ótimo quando nada falha, e é por isso que existem estratégias reativas e de partição.
+
+\end{document}
