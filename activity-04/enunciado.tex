@@ -1,0 +1,308 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}\sloppy
+
+\begin{center}
+{\LARGE\bfseries Atividade 4: a regra reativa}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Machado et al.\ (2002)}
+\end{center}
+
+\section{Objetivo}
+
+O ciclo da atividade 3 é um \emph{plano}: a rota é decidida antes da missão e ninguém olha para a grade.
+Agora entra uma estratégia \textbf{reativa}, que decide a cada passo olhando a ociosidade ao redor:
+
+\begin{center}
+\emph{vá para o vizinho que está há mais tempo sem visita.}
+\end{center}
+
+É a regra do agente \emph{Conscientious Reactive} de Machado et al. A atividade tem duas perguntas:
+
+\begin{enumerate}
+  \item Quando nada falha, quanto a regra reativa perde para o ciclo espaçado?
+  \item Quando drones falham no meio da missão, quem sofre mais?
+\end{enumerate}
+
+\begin{figure}[h]
+\centering
+\definecolor{dronecor}{HTML}{C0392B}
+\definecolor{alvocor}{HTML}{9DB7D5}
+\newcommand{\celula}[3]{\node[font=\small] at (#1,#2) {#3};}
+\begin{tikzpicture}[scale=0.85]
+  \begin{scope}
+    \fill[alvocor!70] (0.5,-1.5) rectangle (1.5,-0.5);
+    \draw[step=1, gray!45, thin, shift={(-1.5,-2.5)}] (0,0) grid (3,3);
+    \celula{-1}{0}{12}\celula{0}{0}{7}\celula{1}{0}{30}
+    \celula{-1}{-1}{3}\celula{1}{-1}{\textbf{18}}
+    \celula{-1}{-2}{9}\celula{0}{-2}{5}\celula{1}{-2}{41}
+    \node[circle, fill=dronecor, inner sep=3pt] at (0,-1) {};
+    \draw[-{Stealth[length=6pt]}, very thick] (0.2,-1) -- (0.75,-1);
+    \node[font=\small\bfseries] at (0,1) {caso comum};
+    \node[font=\footnotesize, align=center] at (0,-3.2) {vizinhos: 7, 5, 3 e 18\\vai para o 18};
+  \end{scope}
+  \begin{scope}[xshift=7.5cm]
+    \fill[alvocor!70] (0.5,-1.5) rectangle (1.5,-0.5);
+    \fill[alvocor!70] (-0.5,-0.5) rectangle (0.5,0.5);
+    \draw[step=1, gray!45, thin, shift={(-1.5,-2.5)}] (0,0) grid (3,3);
+    \celula{-1}{0}{12}\celula{0}{0}{\textbf{18}}\celula{1}{0}{30}
+    \celula{-1}{-1}{3}\celula{1}{-1}{\textbf{18}}
+    \celula{-1}{-2}{9}\celula{0}{-2}{5}\celula{1}{-2}{41}
+    \node[circle, fill=dronecor, inner sep=3pt] at (0,-1) {};
+    \node[font=\small\bfseries] at (0,1) {empate};
+    \node[font=\footnotesize, align=center] at (0,-3.2) {dois vizinhos com 18\\sorteia um deles};
+  \end{scope}
+\end{tikzpicture}
+\caption{A regra reativa. O drone só enxerga os quatro vizinhos: as diagonais (30 e 41) não contam, mesmo sendo maiores.}
+\end{figure}
+
+\section{Antes de programar: palpite}
+
+Em \cod{palpite.txt}, sem simular:
+
+\begin{enumerate}
+  \item Com $K = 1$, a regra reativa fica mais perto do ciclo (média 49,5 e máxima 99) ou da aleatória (média perto de 230 e máxima perto de 1.800)? Dê um número para a média e outro para a máxima.
+  \item Com $K = 5$ e todos partindo de $(0,0)$, os drones reativos ficam juntos para sempre, como no ciclo agrupado? Por quê?
+  \item Com $K = 10$, um drone falha. No ciclo espaçado a máxima vai de 9 para 19. E na reativa: sobe muito, pouco ou nada?
+\end{enumerate}
+
+\section{Arquivo}
+
+Crie \cod{activity-04/simulator.py} a partir do arquivo da atividade 3. Esta atividade fecha as pendências anteriores,
+então a estrutura abaixo vale para o arquivo \emph{inteiro}, não só para a parte nova:
+
+\begin{itemize}
+  \item nomes conforme a PEP 8: \cod{neighbors}, \cod{next\_position}, e nada de \cod{next}, \cod{map} ou \cod{\_} como nome de variável usada;
+  \item sem código morto: saem \cod{import random}, \cod{show\_positions}, \cod{add\_one\_in\_route} e o \emph{hover} do gráfico;
+  \item um único laço no bloco principal, que alimenta a tabela e a figura.
+\end{itemize}
+
+\section{Estrutura, de cima para baixo}
+
+\subsection*{4.1 Parâmetros}
+
+\begin{lstlisting}
+N = 10
+STEPS = 10_000
+WARMUP = 3_000
+SEEDS = [0, 1, 2]
+FLEET_SIZES = [1, 2, 4, 5, 10]
+
+FAIL_STEP = 5_000        # passo em que os drones falham
+FAIL_FLEET = 10          # tamanho da frota no experimento de falha
+FAIL_COUNTS = [1, 3, 5]  # quantos drones falham
+\end{lstlisting}
+
+\subsection*{4.2 Funções auxiliares}
+
+Iguais às da atividade 3, com os nomes corrigidos:
+
+\begin{lstlisting}
+def neighbors(pos: tuple, n: int) -> list[tuple]: ...
+def build_zigzag_route(n: int) -> list[tuple]: ...
+def spaced_starts(route: list[tuple], k: int) -> list[tuple]: ...
+\end{lstlisting}
+
+A lógica de \cod{if} do zigue-zague pode ir para dentro de \cod{build\_zigzag\_route}; a classe \cod{ZigueZague} deixa de existir.
+
+\subsection*{4.3 Estratégias}
+
+\begin{lstlisting}
+class RandomWalk:
+    def __init__(self, rng): ...
+    def next_position(self, pos: tuple, grid) -> tuple: ...
+
+class Cycle:
+    def __init__(self, route: list[tuple]): ...
+    def next_position(self, pos: tuple, grid) -> tuple: ...
+
+class Reactive:
+    def __init__(self, rng): ...
+    def next_position(self, pos: tuple, grid) -> tuple:
+        """Vizinho de maior ociosidade; no empate, sorteia um dos empatados."""
+\end{lstlisting}
+
+\begin{itemize}
+  \item Em \cod{Cycle}, o fim da rota volta para \cod{self.route[0]}, não para \cod{(0, 0)} fixo.
+  \item Em \cod{Reactive}, três passos: pegue os vizinhos; ache a maior ociosidade entre eles; monte a lista dos que têm esse valor e sorteie um com \cod{self.rng}.
+  \item \cod{grid[p]} com \cod{p} sendo uma tupla devolve a ociosidade daquela célula.
+  \item É a primeira estratégia que usa o parâmetro \cod{grid}. Ele estava na assinatura desde a atividade 2 esperando por isto.
+\end{itemize}
+
+\textbf{Por que o empate é sorteado.} Se o empate fosse sempre para o primeiro da lista, os drones teriam uma preferência
+fixa de direção, e o resultado dependeria da ordem em que \cod{neighbors} monta a lista. Isso é um artefato do código, não da estratégia.
+
+\subsection*{4.4 O drone}
+
+\begin{lstlisting}
+class Drone:
+    def __init__(self, start: tuple, strategy):
+        # guarda self.pos, self.strategy e self.active = True
+        ...
+    def step(self, grid) -> None:
+        """Atualiza self.pos pedindo a proxima posicao a estrategia."""
+\end{lstlisting}
+
+O atributo novo é \cod{active}. Um drone com \cod{active = False} caiu: não anda e não zera célula nenhuma.
+
+\subsection*{4.5 A simulação}
+
+\begin{lstlisting}
+def simulate(drones: list, n: int, steps: int,
+             fail_step: int = None, fail_count: int = 0) -> dict:
+    """Roda a missao e devolve {'mean_t': array, 'max_t': array}."""
+\end{lstlisting}
+
+A cada passo, nesta ordem:
+
+\begin{enumerate}
+  \item se \cod{step == fail\_step}, os \cod{fail\_count} primeiros drones da lista passam a \cod{active = False};
+  \item \cod{grid += 1};
+  \item para cada drone \emph{ativo}, um de cada vez: \cod{drone.step(grid)} e logo em seguida \cod{grid[drone.pos] = 0};
+  \item guardar \cod{grid.mean()} e \cod{grid.max()}.
+\end{enumerate}
+
+A ordem do item 3 importa na estratégia reativa: quando o segundo drone decide, a célula que o primeiro acabou de visitar já vale 0.
+
+\subsection*{4.6 O resumo}
+
+\begin{lstlisting}
+def summarize(result: dict, start: int, end: int = None) -> dict:
+    """Devolve {'mean_idleness': ..., 'max_idleness': ...} no trecho [start, end)."""
+\end{lstlisting}
+
+O parâmetro \cod{end} é novo: no experimento de falha você resume dois trechos da mesma missão, antes e depois.
+
+\subsection*{4.7 A fábrica de frotas}
+
+\begin{lstlisting}
+def make_fleet(name: str, k: int, route: list[tuple], rng) -> list:
+    """Devolve a lista de k drones da configuracao pedida."""
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\cod{name} & partida & estratégia \\
+\midrule
+\cod{"cycle\_spaced"} & \cod{spaced\_starts(route, k)} & um \cod{Cycle(route)} para todos \\
+\cod{"reactive"} & todos em \cod{(0, 0)} & um \cod{Reactive(rng)} para todos \\
+\cod{"random"} & todos em \cod{(0, 0)} & um \cod{RandomWalk(rng)} para todos \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Para um nome desconhecido: \cod{raise ValueError(f"configuracao desconhecida: \{name\}")}.
+Com essa função, o bloco principal não repete código por estratégia.
+
+\subsection*{4.8 Testes}
+
+Uma função \cod{run\_tests()}, chamada na primeira linha do bloco principal, com \cod{assert} para:
+
+\begin{itemize}
+  \item \cod{neighbors}: canto com 2, borda com 3, meio com 4;
+  \item a rota: $n^2$ posições, nenhuma repetida, cada uma vizinha da seguinte, e a última vizinha da primeira;
+  \item o ciclo espaçado: para cada $K$ de \cod{FLEET\_SIZES}, máxima igual a $n^2/K - 1$;
+  \item a regra reativa, numa grade montada à mão:
+\end{itemize}
+
+\begin{lstlisting}
+grid = np.array([[12,  7, 30],
+                 [ 3,  0, 18],
+                 [ 9,  5, 41]])
+strategy = Reactive(np.random.default_rng(0))
+assert strategy.next_position((1, 1), grid) == (1, 2)
+\end{lstlisting}
+
+\begin{itemize}
+  \item o empate: troque o 7 por 18 e confira, chamando 50 vezes, que saem as \emph{duas} respostas possíveis e nenhuma outra;
+  \item dentro de \cod{simulate}: cada drone ativo anda exatamente uma célula por passo.
+\end{itemize}
+
+\subsection*{4.9 Bloco principal}
+
+\textbf{Experimento 1: sem falhas.} Um laço só:
+
+\begin{lstlisting}
+rows = []
+for k in FLEET_SIZES:
+    for name in ["cycle_spaced", "reactive", "random"]:
+        for seed in SEEDS:
+            # cria rng, make_fleet, simulate, summarize
+            rows.append({"strategy": name, "k": k, "seed": seed,
+                         "mean_idleness": ..., "max_idleness": ...})
+\end{lstlisting}
+
+O ciclo também roda nas três sementes: as linhas saem iguais, e a tabela fica uniforme.
+Imprima \cod{rows} como tabela, uma linha por execução:
+
+\begin{lstlisting}
+strategy       k   seed   mean_idleness   max_idleness
+cycle_spaced   1   0              49.50             99
+...
+\end{lstlisting}
+
+\textbf{Experimento 2: com falhas.} Com \cod{FAIL\_FLEET} drones, para cada valor de \cod{FAIL\_COUNTS},
+para \cod{cycle\_spaced} e \cod{reactive}, e para cada semente: rode com \cod{fail\_step=FAIL\_STEP} e resuma dois trechos,
+\cod{[WARMUP, FAIL\_STEP)} e \cod{[FAIL\_STEP + 2000, STEPS)}. Tabela:
+
+\begin{lstlisting}
+strategy       failed   seed   mean_before   max_before   mean_after   max_after
+cycle_spaced   1        0             4.50            9         5.50          19
+...
+\end{lstlisting}
+
+No ciclo, os primeiros drones da lista são vizinhos na rota: é o pior caso, um buraco só.
+
+\subsection*{4.10 Figura}
+
+A mesma da atividade 3, agora com as curvas \cod{cycle\_spaced}, \cod{reactive} e \cod{random},
+montada a partir de \cod{rows} (média das sementes para cada $K$). Salve em \cod{idleness\_vs\_fleet.png}.
+
+\section{Depois de rodar, responda em \cod{resultado.txt}}
+
+\begin{enumerate}
+  \item Os palpites bateram?
+  \item Sem falhas, quanto a reativa perde para o ciclo na média? E na máxima? Dê as razões em números. Por que uma métrica sofre mais que a outra?
+  \item Por que os drones reativos não ficam agrupados, mesmo partindo todos de $(0,0)$?
+  \item Com falhas: quem piora mais em termos relativos (depois dividido por antes)? E em termos absolutos, quem termina melhor para 1, 3 e 5 falhas? ``Robusta'' e ``melhor'' são a mesma coisa?
+  \item Machado et al.\ descrevem várias arquiteturas de agente. A sua \cod{Reactive} lê a ociosidade \emph{real} de cada célula, atualizada por todos os drones. A qual arquitetura do artigo ela corresponde? O que muda na que usa só a memória do próprio agente?
+  \item Para a regra reativa funcionar, o que cada drone precisa saber que o drone do ciclo não precisa? Como essa informação chegaria até ele num voo real sobre a floresta?
+\end{enumerate}
+
+A pergunta 6 é a ponte para a atividade 8: toda estratégia que reage depende de informação, e informação depende de comunicação.
+
+\end{document}

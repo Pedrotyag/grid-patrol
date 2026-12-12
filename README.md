@@ -13,6 +13,7 @@ e um de Python, e é casada com um artigo clássico da área.
 | `activity-01` | Passeio aleatório de um drone; ociosidade média e máxima | Portugal & Rocha (2011) |
 | `activity-02` | Aleatória contra ciclo em zigue-zague | Portugal & Rocha (2011) |
 | `activity-03` | Frota de K drones no mesmo ciclo: espaçada, agrupada e aleatória | Machado et al. (2002) |
+| `activity-04` | Regra reativa (vizinho mais ocioso) e falha de drones | Machado et al. (2002) |
 
 Em cada pasta:
 
