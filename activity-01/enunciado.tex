@@ -1,0 +1,125 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}\sloppy
+
+\begin{center}
+{\LARGE\bfseries Atividade 1: um drone ao acaso numa grade}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Portugal \& Rocha (2011)}
+\end{center}
+
+\section{Situação}
+
+Uma grade de $10\times10$ células e um único drone. Cada célula guarda há quantos passos ninguém passa por ela:
+é a \textbf{ociosidade} da célula. No início todas valem 0, e o drone começa no canto $(0,0)$.
+
+\begin{figure}[h]
+\centering
+\definecolor{dronecor}{HTML}{C0392B}
+\definecolor{vizcor}{HTML}{9DB7D5}
+\begin{tikzpicture}[scale=0.62]
+  \draw[step=1, gray!45, thin, shift={(-0.5,-4.5)}] (0,0) grid (5,5);
+  \foreach \x/\y in {2/-1, 2/-3, 1/-2, 3/-2}
+    \fill[vizcor!60] (\x-0.5,\y-0.5) rectangle (\x+0.5,\y+0.5);
+  \node[circle, fill=dronecor, inner sep=3pt] at (2,-2) {};
+  \foreach \dx/\dy in {0/0.8, 0/-0.8, 0.8/0, -0.8/0}
+    \draw[-{Stealth[length=5pt]}, thick] (2,-2) -- ++(\dx,\dy);
+  \begin{scope}[xshift=8cm]
+    \draw[step=1, gray!45, thin, shift={(-0.5,-4.5)}] (0,0) grid (5,5);
+    \foreach \x/\y in {1/0, 0/-1}
+      \fill[vizcor!60] (\x-0.5,\y-0.5) rectangle (\x+0.5,\y+0.5);
+    \node[circle, fill=dronecor, inner sep=3pt] at (0,0) {};
+    \draw[-{Stealth[length=5pt]}, thick] (0,0) -- ++(0.8,0);
+    \draw[-{Stealth[length=5pt]}, thick] (0,0) -- ++(0,-0.8);
+  \end{scope}
+\end{tikzpicture}
+\caption{Vizinhos válidos do drone (em azul): quatro no meio da grade, dois no canto.}
+\end{figure}
+
+\section{A cada passo da simulação}
+
+\begin{enumerate}
+  \item Todas as células envelhecem 1.
+  \item O drone sorteia um dos vizinhos (cima, baixo, esquerda, direita), sem sair da grade.
+  \item O drone vai para lá, e a ociosidade dessa célula volta a 0.
+  \item Você anota a média e o máximo da grade nesse instante.
+\end{enumerate}
+
+Rode 1.000 passos.
+
+\section{Antes de programar: palpite}
+
+Escreva um palpite: a curva do máximo se estabiliza ou continua subindo? E a da média? Depois você confere.
+
+\section{O que o programa deve mostrar no fim}
+
+\begin{itemize}
+  \item \textbf{Ociosidade média:} a média, ao longo de todos os passos, das médias que você anotou.
+  \item \textbf{Ociosidade máxima:} o maior valor que qualquer célula atingiu em toda a missão.
+  \item \textbf{Figura 1:} o mapa de calor da grade no último passo.
+  \item \textbf{Figura 2:} as duas curvas, média e máximo, ao longo dos passos.
+\end{itemize}
+
+\section{Sugestão de estrutura}
+
+Não é obrigatória:
+
+\begin{itemize}
+  \item uma função \cod{vizinhos(linha, coluna, n)} que devolve a lista das posições válidas ao redor;
+  \item o laço principal, que chama essa função a cada passo;
+  \item os gráficos no fim, fora do laço.
+\end{itemize}
+
+\section{O que procurar quando travar}
+
+\begin{itemize}
+  \item \textbf{A grade:} \cod{np.zeros((n, n))} cria a matriz, e \cod{grade += 1} envelhece todas as células de uma vez.
+  \item \textbf{O sorteio:} \cod{rng = np.random.default\_rng(42)} cria o gerador, e \cod{rng.integers(...)} sorteia um índice da lista de vizinhos. Fixar a semente (o 42) faz o resultado se repetir igual a cada execução.
+  \item \textbf{Média e máximo:} \cod{grade.mean()} e \cod{grade.max()}.
+  \item \textbf{Os gráficos:} \cod{plt.imshow(...)} com \cod{plt.colorbar()} desenha o mapa de calor; \cod{plt.plot(...)} desenha as curvas; \cod{plt.show()} abre as janelas.
+\end{itemize}
+
+\section{Depois que funcionar}
+
+\begin{enumerate}
+  \item Rode com três sementes diferentes. Os números mudam muito?
+  \item Troque 1.000 por 10.000 passos. O que acontece com a média e com o máximo?
+  \item O palpite se confirmou?
+\end{enumerate}
+
+Registre também o caminho que deu errado: é assim que se vê onde está a dificuldade.
+
+\end{document}

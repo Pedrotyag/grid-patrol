@@ -1,0 +1,243 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}\sloppy
+
+\begin{center}
+{\LARGE\bfseries Atividade 2: aleatória contra zigue-zague}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Portugal \& Rocha (2011)}
+\end{center}
+
+\section{Objetivo}
+
+Comparar duas estratégias para um drone numa grade de $10\times10$: a aleatória da atividade 1 e um percurso fixo
+que passa por todas as células e volta ao início.
+
+\section{Antes de programar: palpite}
+
+Para o zigue-zague, sem simular:
+
+\begin{enumerate}
+  \item Qual será a ociosidade média?
+  \item E a máxima?
+  \item Quantas vezes melhor que a aleatória (média perto de 220)?
+  \item Algum drone sozinho pode fazer melhor que isso? Por quê?
+\end{enumerate}
+
+\section{Arquivo e organização}
+
+Crie um \cod{simulador.py} novo. O arquivo da atividade 1 fica como histórico.
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Peça & Forma & Por quê \\
+\midrule
+estratégia & classe (\cod{Aleatoria}, \cod{ZigueZague}) & tem comportamento, e haverá várias \\
+grade & array numpy, dentro de \cod{simular} & são só números \\
+drone & a variável \cod{pos} dentro de \cod{simular} & com um drone, ele é só uma posição \\
+simulação & função \cod{simular} & roda uma vez e devolve o resultado \\
+resultado & dicionário & é só um pacote de dados \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A regra prática: \textbf{classe para o que tem comportamento e varia}, como as estratégias;
+\textbf{array numpy para dados em massa}, como a grade.
+
+\section{Estrutura, de cima para baixo}
+
+\subsection*{4.1 Parâmetros}
+
+\begin{lstlisting}
+N = 10
+PASSOS = 10_000
+DESCARTE = 3_000
+SEMENTES = [0, 1, 2]
+\end{lstlisting}
+
+\subsection*{4.2 Função auxiliar}
+
+\begin{lstlisting}
+def vizinhos(pos: tuple, n: int) -> list[tuple]:
+    """Posicoes validas acima, abaixo, a esquerda e a direita de pos."""
+\end{lstlisting}
+
+A função devolve só as posições que existem na grade: 4 no meio, 3 numa borda, 2 num canto. Teste antes de usar:
+
+\begin{lstlisting}
+assert sorted(vizinhos((0, 0), 10)) == [(0, 1), (1, 0)]
+assert len(vizinhos((0, 5), 10)) == 3
+assert len(vizinhos((5, 5), 10)) == 4
+\end{lstlisting}
+
+\subsection*{4.3 Estratégias}
+
+\begin{lstlisting}
+class Aleatoria:
+    def __init__(self, rng): ...
+    def proxima(self, pos: tuple, grade) -> tuple:
+        """Sorteia um vizinho de pos."""
+
+class ZigueZague:
+    def __init__(self, n: int):
+        # monta self.rota (lista com as n*n posicoes, em ordem) e self.i = 0
+        ...
+    def proxima(self, pos: tuple, grade) -> tuple:
+        """Proxima posicao da rota, voltando ao inicio no fim."""
+\end{lstlisting}
+
+Este é o padrão importante. A simulação só chama \cod{estrategia.proxima(...)} e não sabe qual estratégia está rodando.
+Criar uma estratégia nova vira escrever uma classe nova, sem mexer na simulação.
+
+\subsection*{4.4 A rota do zigue-zague}
+
+A rota precisa ser um \emph{ciclo}: a última posição tem de ser vizinha da primeira. A coluna 0 serve de corredor de volta.
+
+\begin{figure}[h]
+\centering
+\definecolor{rotacor}{HTML}{9DB7D5}
+\begin{tikzpicture}[scale=0.95]
+  \draw[step=1, gray!45, thin, shift={(-0.5,-3.5)}] (0,0) grid (4,4);
+  \draw[rotacor, line width=1.2pt]
+    (0,0) -- (3,0) -- (3,-1) -- (1,-1) -- (1,-2) -- (3,-2) -- (3,-3) -- (0,-3) -- cycle;
+  \foreach \x/\y/\k in {0/0/1, 1/0/2, 2/0/3, 3/0/4, 3/-1/5, 2/-1/6, 1/-1/7, 1/-2/8, 2/-2/9, 3/-2/10,
+                        3/-3/11, 2/-3/12, 1/-3/13, 0/-3/14, 0/-2/15, 0/-1/16}
+    \node[circle, fill=white, draw=rotacor, inner sep=1pt, minimum size=14pt, font=\scriptsize] at (\x,\y) {\k};
+  \foreach \c in {0,1,2,3} \node[font=\scriptsize, gray] at (\c,0.8) {col \c};
+  \foreach \r in {0,1,2,3} \node[font=\scriptsize, gray, anchor=east] at (-0.7,-\r) {linha \r};
+\end{tikzpicture}
+\caption{A rota numa grade $4\times4$. Os números mostram a ordem de visita; depois da 16 o drone volta à 1.}
+\end{figure}
+
+A rota tem três partes:
+
+\begin{enumerate}
+  \item \textbf{a linha 0 inteira}, da esquerda para a direita (células 1 a 4);
+  \item \textbf{as outras linhas em zigue-zague, sem tocar na coluna 0} (células 5 a 13): a linha 1 vai da direita para a esquerda, a linha 2 da esquerda para a direita, e assim por diante;
+  \item \textbf{a coluna 0 de baixo para cima}, da última linha até a linha 1 (células 14 a 16).
+\end{enumerate}
+
+Em código, \cod{range(1, n)} percorre as colunas de 1 até $n-1$, e \cod{range(n - 1, 0, -1)} percorre de $n-1$ até 1.
+A rota só fecha se $n$ for par.
+
+Confira com \cod{assert}, que faz o programa parar se a condição for falsa:
+
+\begin{lstlisting}
+esperada = [(0,0), (0,1), (0,2), (0,3),
+            (1,3), (1,2), (1,1),
+            (2,1), (2,2), (2,3),
+            (3,3), (3,2), (3,1),
+            (3,0), (2,0), (1,0)]
+assert ZigueZague(4).rota == esperada
+
+assert len(rota) == n * n          # passa por todas as celulas
+assert len(set(rota)) == n * n     # nenhuma repetida
+# e cada posicao e vizinha da seguinte, incluindo a ultima com a primeira
+\end{lstlisting}
+
+A terceira verificação fica para você escrever. Duas posições são vizinhas quando
+\cod{abs(a[0]-b[0]) + abs(a[1]-b[1]) == 1}.
+
+\subsection*{4.5 A simulação}
+
+\begin{lstlisting}
+def simular(estrategia, n: int, passos: int, inicio=(0, 0)) -> dict:
+    """Roda a missao e devolve {'media_t': array, 'max_t': array}."""
+\end{lstlisting}
+
+Por dentro, com \cod{grade = np.zeros((n, n), dtype=int)} e \cod{for passo in range(passos)}, nesta ordem:
+
+\begin{enumerate}
+  \item \cod{grade += 1}
+  \item \cod{pos = estrategia.proxima(pos, grade)}
+  \item \cod{grade[pos] = 0}
+  \item guardar \cod{grade.mean()} e \cod{grade.max()}
+\end{enumerate}
+
+Nada de \cod{print} dentro do laço.
+
+\subsection*{4.6 O resumo}
+
+\begin{lstlisting}
+def resumir(resultado: dict, descarte: int) -> dict:
+    """Devolve {'ociosidade_media': ..., 'ociosidade_maxima': ...} sem o transitorio."""
+\end{lstlisting}
+
+A média é a média de \cod{media\_t[descarte:]}. A máxima é o maior valor de \cod{max\_t[descarte:]}:
+o pior caso da missão depois do transitório.
+
+\subsection*{4.7 Bloco principal}
+
+Para cada estratégia e cada semente: crie \cod{rng = np.random.default\_rng(semente)}, crie a estratégia,
+chame \cod{simular} e depois \cod{resumir}, e imprima uma linha neste formato:
+
+\begin{lstlisting}
+estrategia   semente  ociosidade_media  ociosidade_maxima
+aleatoria    0        ...               ...
+aleatoria    1        ...               ...
+aleatoria    2        ...               ...
+ziguezague   0        ...               ...
+\end{lstlisting}
+
+O \cod{rng} é o gerador de números aleatórios. A mesma semente produz a mesma sequência, o que torna o experimento reproduzível.
+Cada execução recebe o próprio gerador, em vez do gerador global de \cod{random.seed}.
+
+\subsection*{4.8 Figura}
+
+Com a semente 0, dois painéis um embaixo do outro: em cima, \cod{media\_t} das duas estratégias no mesmo eixo, com legenda;
+embaixo, \cod{max\_t} das duas. Sem \cod{marker}.
+
+\section{Dicas de Python}
+
+\begin{itemize}
+  \item \cod{rng.choice} \textbf{não} sorteia direto de uma lista de tuplas: ele devolve um array, e \cod{grade[array] = 0} zera linhas inteiras. Use \cod{lista[rng.integers(len(lista))]}.
+  \item \cod{self.i = (self.i + 1) \% len(self.rota)} faz o índice voltar a 0 no fim da rota.
+  \item Guarde as medidas numa lista e converta com \cod{np.array(...)} no fim da simulação.
+\end{itemize}
+
+\section{Depois de rodar, responda}
+
+\begin{enumerate}
+  \item O palpite bateu?
+  \item Por que as três sementes dão o mesmo resultado no zigue-zague?
+  \item O survey conclui que o ciclo único foi a melhor estratégia na maioria dos casos. Seu resultado concorda?
+        E o que aconteceria com o zigue-zague se uma célula importasse mais que as outras, como a borda de desmatamento?
+\end{enumerate}
+
+Observação: a partir da atividade 3, os nomes no código passam para o inglês, seguindo a PEP 8.
+
+\end{document}

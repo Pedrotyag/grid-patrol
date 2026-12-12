@@ -16,10 +16,12 @@ e um de Python, e é casada com um artigo clássico da área.
 
 Em cada pasta:
 
-- `enunciado` (`.md` ou `.pdf`): o que a atividade pede;
+- `enunciado.pdf`: o que a atividade pede (o `.tex` ao lado é a fonte);
 - `palpite.txt`: a previsão escrita antes de simular;
-- `simulator.py`: o código;
+- `simulator.py`: o código (na atividade 1, `ociosidade.py`);
 - `resultado.txt`: as respostas depois de rodar, incluindo os erros do palpite.
+
+A atividade 1 tem só o enunciado e o código; o palpite e o resultado passaram a ser registrados a partir da atividade 2.
 
 O plano das próximas atividades está em [ROADMAP.md](ROADMAP.md). O CURUPIRA citado ali é o
 simulador completo do projeto de pesquisa, que este repositório pretende reproduzir em escala pequena.
