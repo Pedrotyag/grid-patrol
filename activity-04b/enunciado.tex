@@ -1,0 +1,226 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}\sloppy
+
+\begin{center}
+{\LARGE\bfseries Atividade 4b: quanto vale a comunicação}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Machado et al.\ (2002)}
+\end{center}
+
+\section{Objetivo}
+
+Na atividade 4, todo drone reativo lia a ociosidade \emph{real} de cada célula. Isso supõe comunicação perfeita:
+cada visita de qualquer drone chega a todos os outros na hora. Agora cada drone carrega a \textbf{própria memória}
+da grade e só sabe o que ele mesmo viu, ou o que outro drone lhe contou quando os dois estavam perto.
+
+A regra não muda: é a mesma \cod{Reactive}. O que muda é a \emph{informação} que ela recebe. Três níveis:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+nível & o que o drone consulta & comunicação \\
+\midrule
+\cod{shared} & a grade real & perfeita (atividade 4) \\
+\cod{own} & a própria memória & nenhuma \\
+\cod{own} + alcance $R$ & a própria memória & troca com quem está a distância $\le R$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\definecolor{dronecor}{HTML}{C0392B}
+\definecolor{outrocor}{HTML}{2E6DA4}
+\definecolor{alcance}{HTML}{9DB7D5}
+\begin{tikzpicture}[scale=0.6]
+  \foreach \dx/\dy in {0/0, 1/0, -1/0, 0/1, 0/-1, 2/0, -2/0, 0/2, 0/-2, 1/1, 1/-1, -1/1, -1/-1}
+    \fill[alcance!55] (3+\dx-0.5,-3+\dy-0.5) rectangle (3+\dx+0.5,-3+\dy+0.5);
+  \draw[step=1, gray!45, thin, shift={(-0.5,-6.5)}] (0,0) grid (7,7);
+  \node[circle, fill=dronecor, text=white, inner sep=1.5pt, font=\scriptsize\bfseries] at (3,-3) {A};
+  \node[circle, fill=outrocor, text=white, inner sep=1.5pt, font=\scriptsize\bfseries] at (4,-2) {B};
+  \node[circle, fill=outrocor, text=white, inner sep=1.5pt, font=\scriptsize\bfseries] at (6,-5) {C};
+  \node[font=\footnotesize, anchor=west, align=left] at (7.3,-1.5) {área azul: alcance $R = 2$ do drone A};
+  \node[font=\footnotesize, anchor=west, align=left] at (7.3,-3) {B está a distância $1 + 1 = 2$:\\A e B trocam memória};
+  \node[font=\footnotesize, anchor=west, align=left] at (7.3,-5) {C está a distância $3 + 2 = 5$:\\A não sabe o que C visitou};
+\end{tikzpicture}
+\caption{Alcance de comunicação medido em passos de grade (distância de Manhattan).}
+\end{figure}
+
+\section{Antes de programar: palpite}
+
+Em \cod{palpite.txt}, para $K = 10$ (com comunicação perfeita, a média foi 5,3):
+
+\begin{enumerate}
+  \item Sem comunicação nenhuma, qual será a ociosidade média? Mais perto de 5,3 ou dos 17,8 da aleatória?
+  \item Com $R = 0$, os drones só trocam memória quando estão na mesma célula. Isso é melhor, igual ou pior que não comunicar nunca?
+  \item A partir de qual $R$ o resultado fica igual ao da comunicação perfeita? A maior distância possível na grade é 18.
+\end{enumerate}
+
+\section{Arquivo}
+
+Crie \cod{activity-04b/simulator.py} a partir do arquivo da atividade 4. O experimento de falha pode sair deste arquivo.
+Aproveite a cópia para renomear \cod{neighbor} para \cod{neighbors}.
+
+\section{Estrutura}
+
+\subsection*{4.1 Parâmetros}
+
+\begin{lstlisting}
+N = 10
+STEPS = 10_000
+WARMUP = 3_000
+SEEDS = [0, 1, 2]
+FLEET = 10
+COMM_RANGES = [0, 1, 2, 4, 9]
+\end{lstlisting}
+
+\subsection*{4.2 Funções novas}
+
+\begin{lstlisting}
+def distance(p: tuple, q: tuple) -> int:
+    """Distancia de Manhattan entre duas posicoes."""
+
+def exchange(a, b) -> None:
+    """Os drones a e b passam a ter a mesma memoria: o minimo, celula a celula."""
+\end{lstlisting}
+
+\textbf{Por que o mínimo.} A memória guarda ``há quantos passos esta célula foi visitada, pelo que eu sei''.
+Se A acha que foram 40 passos e B sabe que foram 3, a informação mais recente é a de B.
+Use \cod{np.minimum(a.memory, b.memory)} e dê a cada drone a \emph{sua} cópia (\cod{.copy()}):
+se os dois apontarem para o mesmo array, passam a compartilhar memória para sempre, sem querer.
+
+\subsection*{4.3 O drone}
+
+\begin{lstlisting}
+class Drone:
+    def __init__(self, start: tuple, strategy, n: int):
+        # guarda self.pos, self.strategy
+        # e self.memory = np.zeros((n, n), dtype=int)
+        ...
+    def step(self, info) -> None:
+        """Pede a proxima posicao a estrategia, que decide olhando info."""
+\end{lstlisting}
+
+A estratégia \cod{Reactive} não muda nenhuma linha. Quem escolhe o que ela enxerga é a simulação.
+
+\subsection*{4.4 A simulação}
+
+\begin{lstlisting}
+def simulate(drones: list, n: int, steps: int,
+             info: str = "shared", comm_range: int = None) -> dict:
+    """Devolve {'mean_t': array, 'max_t': array, 'overlap_t': array}."""
+\end{lstlisting}
+
+A cada passo, nesta ordem:
+
+\begin{enumerate}
+  \item \cod{grid += 1} e, para cada drone, \cod{drone.memory += 1};
+  \item para cada drone, um de cada vez:
+  \begin{enumerate}
+    \item se \cod{info == "own"} e \cod{comm\_range} não é \cod{None}: \cod{exchange} com cada outro drone a distância $\le$ \cod{comm\_range};
+    \item \cod{drone.step(grid)} se \cod{info == "shared"}, ou \cod{drone.step(drone.memory)} se \cod{info == "own"};
+    \item \cod{grid[drone.pos] = 0} e \cod{drone.memory[drone.pos] = 0};
+  \end{enumerate}
+  \item guardar \cod{grid.mean()}, \cod{grid.max()} e a sobreposição.
+\end{enumerate}
+
+Dois cuidados:
+
+\begin{itemize}
+  \item As métricas saem sempre de \cod{grid}, a grade real. A memória é o que o drone \emph{acha}; a grade é o que \emph{aconteceu}.
+  \item A \textbf{sobreposição} é o número de drones que estão ``sobrando'' em células já ocupadas:
+        \cod{len(drones) - len(set(d.pos for d in drones))}. Vale 0 quando cada drone está numa célula diferente.
+\end{itemize}
+
+\cod{summarize} passa a devolver também \cod{mean\_overlap}, a média de \cod{overlap\_t} no trecho.
+
+\subsection*{4.5 Testes}
+
+Em \cod{run\_tests()}, além dos que já existem:
+
+\begin{itemize}
+  \item \cod{distance((0, 0), (3, 2)) == 5};
+  \item \cod{exchange}: crie dois drones, preencha as memórias à mão com valores diferentes, troque e confira que as duas ficaram iguais ao mínimo \emph{e} que alterar uma não altera a outra;
+  \item \textbf{um drone só}: com $K = 1$ e a mesma semente, \cod{info="own"} e \cod{info="shared"} dão exatamente o mesmo \cod{mean\_t}. Use \cod{np.array\_equal}. Por que isso tem de ser verdade?
+  \item \textbf{alcance total}: com $K = 10$ e \cod{comm\_range = 2 * (N - 1)}, o resultado é idêntico ao de \cod{"shared"} com a mesma semente.
+\end{itemize}
+
+Os dois últimos são \emph{testes de equivalência}: dois caminhos diferentes do código que têm de dar o mesmo número.
+São os testes mais fortes que existem em simulação.
+
+\subsection*{4.6 Bloco principal}
+
+Com \cod{FLEET} drones, todos partindo de $(0,0)$, para cada semente:
+
+\begin{lstlisting}
+configs = [("shared", "shared", None), ("own", "own", None)]
+configs += [(f"own_R{r}", "own", r) for r in COMM_RANGES]
+
+rows = []
+for label, info, comm_range in configs:
+    for seed in SEEDS:
+        ...
+\end{lstlisting}
+
+Tabela:
+
+\begin{lstlisting}
+config    seed   mean_idleness   max_idleness   mean_overlap
+shared    0               5.31             31           0.00
+own       0                ...            ...            ...
+own_R0    0                ...            ...            ...
+...
+\end{lstlisting}
+
+\subsection*{4.7 Figura}
+
+Dois painéis lado a lado, salvos em \cod{idleness\_vs\_range.png}: ociosidade média à esquerda e máxima à direita,
+em função de $R$ (média das sementes), com marcador \cod{'o'} e eixos lineares. Em cada painel, duas linhas horizontais tracejadas
+de referência, com \cod{ax.axhline(valor, linestyle='--', label=...)}: o resultado de \cod{shared} e o de \cod{own} sem comunicação.
+
+\section{Depois de rodar, responda em \cod{resultado.txt}}
+
+\begin{enumerate}
+  \item Os palpites bateram?
+  \item Quanto custa não ter comunicação nenhuma, em relação à perfeita? Dê as razões para a média e para a máxima.
+  \item O que aconteceu com $R = 0$? Use a coluna \cod{mean\_overlap} para explicar o mecanismo, passo a passo: dois drones se encontram na mesma célula, e depois?
+  \item A partir de qual $R$ a comunicação limitada empata com a perfeita? Esse alcance é grande ou pequeno perto do tamanho da grade? Por que basta tão pouco?
+  \item Um resultado desta atividade é ``comunicar mal pode ser pior que não comunicar''. Qual é a causa: a comunicação em si, ou a combinação dela com uma regra em que todos decidem igual a partir da mesma informação?
+  \item No seu tema, os drones precisam também levar a informação até uma base fixa. O que esta atividade sugere sobre isso, e o que ela ainda \emph{não} diz?
+\end{enumerate}
+
+\end{document}
