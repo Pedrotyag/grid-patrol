@@ -1,0 +1,18 @@
+
+1. Com K = 1, a regra reativa fica mais perto do ciclo (média 49,5 e máxima 99) ou da aleatória
+(média perto de 230 e máxima perto de 1.800)? Dê um número para a média e outro para a
+máxima.
+acho que mais proximo do aleatória, acho que ele pode ficar preso 
+
+2. Com K = 5 e todos partindo de (0, 0), os drones reativos ficam juntos para
+ sempre, como no
+ciclo agrupado? Por quê?
+
+acho que não, pq tem sorteio, então a probabilidade dos drones ficarem juntos 
+na primeira iteração é de (1/4)^k
+
+3. Com K = 10, um drone falha. No ciclo espaçado a máxima vai de 9 para 19. 
+E na reativa:
+sobe muito, pouco ou nada?
+
+acho que sobe pouco

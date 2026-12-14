@@ -133,7 +133,6 @@ class RandomWalk(Estrategy):
 
         return positions[self.rng.integers(len(positions))]
 
-
 class ZigueZague(Estrategy):
     def __init__(self, n: int):
         self.n = n

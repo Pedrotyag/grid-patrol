@@ -1,0 +1,56 @@
+
+
+1. Os palpites bateram?
+o primeiro não - o reativo fica bem proxima do agrupado, imagino que
+pelo fato de ser somente 1 drones, e ele vai seguir o gradiente da ociosidade, é quase 
+como se ele tivesse seguindo uma rota fixa, já que as celulas que ele passa
+sempre vão ter ociosidade menor das que ele não passou ainda
+
+a segunda acertei
+a terceira acertei
+
+2. Sem falhas, quanto a reativa perde para o ciclo na média? E na 
+máxima? Dê as razões em
+números. Por que uma métrica sofre mais que a outra?
+DE 2 a 4x pior no máximo e bem parecido na média
+
+o ciclo passa por todas as celulas então a máxima é bem controlada e deterministica
+mas a reativa pode ficar 'presa' em um certo gradiente e deixar uma celula muito tempo sem visita
+
+mas na média a reativa vai passar por todas as celulas tbm, exatamente pq essa celula que ficou sem visita
+vai puxar o drone pra ele em algum momento
+
+3. Por que os drones reativos não ficam agrupados, 
+mesmo partindo todos de (0, 0)?
+acho que eles criam um gradiente que fazem como que eles se repulsem
+
+4. Com falhas: quem piora mais em termos relativos 
+(depois dividido por antes)? E em termos
+absolutos, quem termina melhor para 1, 3 e 5 falhas? 
+“Robusta” e “melhor” são a mesma
+coisa?
+
+o ciclo, com certeza, no caso de 5 drones com falha, o ciclo piora 6x, enquanto
+a reactiva só piora 1.8x
+quando somente 1 drone falha, a reativa piora 8%, mas o ciclo piora 111%
+
+ou seja, parece que o clico é melhor em termos de ociosidade média e máxima (principalmente a máxima)
+mas quando temos falhas envolvida, a reativa se mostra mais robusta
+
+
+5. Machado et al. descrevem várias arquiteturas de agente. 
+A sua Reactive lê a ociosidade real
+de cada célula, atualizada por todos os drones. 
+A qual arquitetura do artigo ela corresponde?
+O que muda na que usa só a memória do próprio agente?
+
+Consicius reactive (ou algo assim), é uma reativa, porém sabe de uma informação global
+
+não sei o que muda na que usa a propria memoria, pois nao testei
+
+6. Para a regra reativa funcionar, o que cada drone precisa saber 
+que o drone do ciclo não
+precisa? Como essa informação chegaria até ele num voo 
+real sobre a floresta?
+
+precisa saber da ociosidade global de cada celula, acho que chegaria via rádio? pela base
