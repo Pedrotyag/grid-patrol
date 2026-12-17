@@ -1,0 +1,264 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codekw}{HTML}{1F5FA8}
+\definecolor{codecm}{HTML}{6B7280}
+\definecolor{codest}{HTML}{A0522D}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codest},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=8pt, belowskip=8pt,
+}
+\newcommand{\cod}[1]{\texttt{#1}}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}\sloppy
+
+\begin{center}
+{\LARGE\bfseries Atividade 5: um ciclo só ou cada um na sua área}\\[4pt]
+{\small Mini-simulador \quad|\quad leitura associada: Chevaleyre (2004)}
+\end{center}
+
+\section{Objetivo}
+
+Até aqui, a frota inteira seguia \textbf{um único ciclo} que passa por todas as células. Existe outra forma clássica
+de organizar uma frota: \textbf{particionar} o mapa, dando a cada grupo de drones uma área própria, com um ciclo só dela.
+
+Numa grade uniforme, as duas dão o mesmo resultado (você vai conferir isso num teste). A diferença aparece
+quando o mapa tem \textbf{áreas de interesse afastadas}. O mapa desta atividade tem dois blocos monitorados,
+A e B, separados por um corredor de largura $g$ que os drones atravessam mas que \emph{não precisa ser vigiado}.
+
+\begin{figure}[h]
+\centering
+\definecolor{mon}{HTML}{DCE8F5}
+\definecolor{rota}{HTML}{C0392B}
+\definecolor{rotab}{HTML}{2E6DA4}
+\begin{tikzpicture}[scale=0.55]
+  % painel 1: ciclo unico
+  \fill[mon] (-0.5,-3.5) rectangle (3.5,0.5);
+  \fill[mon] (6.5,-3.5) rectangle (10.5,0.5);
+  \draw[step=1, gray!45, thin, shift={(-0.5,-3.5)}] (0,0) grid (11,4);
+  \draw[rota, very thick, rounded corners=1.5pt]
+    (3,-1)--(1,-1)--(1,-2)--(3,-2)--(3,-3)--(0,-3)--(0,0)--(10,0)--(10,-1)--(8,-1)--(8,-2)--(10,-2)--(10,-3)--(7,-3)--(7,-1)--cycle;
+  \draw[rota, -{Stealth[length=5pt]}, very thick] (4.4,0)--(5.4,0);
+  \draw[rota, -{Stealth[length=5pt]}, very thick] (5.6,-1)--(4.6,-1);
+  \node[font=\footnotesize] at (1.5,1.1) {bloco A};
+  \node[font=\footnotesize] at (8.5,1.1) {bloco B};
+  \node[font=\footnotesize] at (5,1.1) {corredor};
+  \node[font=\footnotesize\bfseries] at (5,-4.3) {\cod{cycle}: um ciclo de $32 + 2g$ células};
+  % painel 2: particao
+  \begin{scope}[shift={(13.5,0)}]
+  \fill[mon] (-0.5,-3.5) rectangle (3.5,0.5);
+  \fill[mon] (6.5,-3.5) rectangle (10.5,0.5);
+  \draw[step=1, gray!45, thin, shift={(-0.5,-3.5)}] (0,0) grid (11,4);
+  \draw[rota, very thick, rounded corners=1.5pt]
+    (0,0)--(3,0)--(3,-1)--(1,-1)--(1,-2)--(3,-2)--(3,-3)--(0,-3)--cycle;
+  \draw[rotab, very thick, rounded corners=1.5pt]
+    (7,0)--(10,0)--(10,-1)--(8,-1)--(8,-2)--(10,-2)--(10,-3)--(7,-3)--cycle;
+  \node[font=\footnotesize] at (1.5,1.1) {bloco A};
+  \node[font=\footnotesize] at (8.5,1.1) {bloco B};
+  \node[font=\footnotesize] at (5,1.1) {corredor};
+  \node[font=\footnotesize\bfseries] at (5,-4.3) {\cod{partition}: dois ciclos de 16 células};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exemplo pequeno: blocos $4 \times 4$ e corredor de largura $g = 3$. As células azuis são monitoradas; as brancas, não.
+No ciclo único, a frota atravessa o corredor na ida (linha 0) e na volta (linha 1).}
+\end{figure}
+
+Chevaleyre (2004) compara exatamente essas duas famílias, em grafos. Leia o artigo junto com a atividade e confira
+se o que você medir aqui concorda com o que ele afirma.
+
+\section{Antes de programar: palpite}
+
+Em \cod{palpite.txt}. Os blocos são $10 \times 10$ (100 células cada). Lembre do resultado da atividade 3:
+$K$ drones espaçados num ciclo de $L$ células dão ociosidade máxima $L/K - 1$.
+
+\begin{enumerate}
+  \item Com $K = 4$ e corredor $g = 10$: escreva a ociosidade máxima do ciclo único e a da partição (2 drones por bloco). Quem vence, e por quanto?
+  \item Escreva a máxima do ciclo único como fórmula de $g$ e $K$. A da partição depende de $g$?
+  \item Com $K = 3$ e $g = 10$, a partição fica com 2 drones num bloco e 1 no outro. Quem vence agora?
+  \item Com $K = 4$ e partição, os \emph{dois} drones do bloco A falham. O que acontece com a ociosidade máxima? E no ciclo único, se dois drones falham?
+\end{enumerate}
+
+\section{Arquivo}
+
+Crie \cod{activity-05/simulator.py} a partir do arquivo da \textbf{atividade 4} (a que tem falha de drones, sem memória).
+Ficam \cod{Cycle}, \cod{Drone}, \cod{spaced\_starts}, \cod{summarize} e a falha. Saem \cod{Reactive}, \cod{RandomWalk} e \cod{neighbors}:
+esta atividade só tem rotas fixas.
+
+Consequência: \textbf{não há sorteio nenhum}. Não existe \cod{SEEDS} nem \cod{rng} neste arquivo, e cada configuração roda uma vez só.
+
+\section{Estrutura}
+
+\subsection*{4.1 Parâmetros}
+
+\begin{lstlisting}
+ROWS = 10            # linhas do mapa
+BLOCK_COLS = 10      # colunas de cada bloco
+STEPS = 6_000
+WARMUP = 2_000
+GAPS = [0, 2, 4, 10, 20, 40]     # experimento 1
+FLEET_SIZES = [2, 3, 4, 5, 6, 8] # experimento 2
+FLEET = 4
+GAP = 10
+FAIL_STEP = 3_000
+FAIL_COUNTS = [1, 2]             # experimento 3
+\end{lstlisting}
+
+\subsection*{4.2 O mapa}
+
+A grade deixa de ser quadrada: tem \cod{ROWS} linhas e \cod{2 * BLOCK\_COLS + gap} colunas.
+O bloco A ocupa as colunas 0 a 9; o corredor, as \cod{gap} colunas seguintes; o bloco B, as 10 últimas.
+
+\begin{lstlisting}
+def build_monitored(gap: int) -> np.ndarray:
+    """Matriz booleana do tamanho do mapa: True nos blocos, False no corredor."""
+\end{lstlisting}
+
+Uma matriz booleana serve de \textbf{máscara}: \cod{grid[monitored]} devolve só os valores das células em que a máscara é \cod{True}.
+É assim que a ociosidade do corredor fica fora das métricas.
+
+\subsection*{4.3 As rotas}
+
+\begin{lstlisting}
+def build_block_route(top: int, left: int, rows: int, cols: int) -> list[tuple]:
+    """Ciclo zigue-zague de um bloco cujo canto superior esquerdo e (top, left)."""
+
+def rotate(route: list[tuple], start: tuple) -> list[tuple]:
+    """A mesma rota, comecando em start."""
+
+def build_joined_route(gap: int) -> list[tuple]:
+    """Ciclo unico: bloco A, corredor de ida, bloco B, corredor de volta."""
+\end{lstlisting}
+
+\cod{build\_block\_route} é a sua \cod{build\_zigzag\_route} generalizada: mesma forma (linha de cima inteira, zigue-zague
+nas demais, volta pela coluna da esquerda), mas num retângulo deslocado. O fim da sua função antiga já faz o que \cod{rotate} faz; separe.
+
+\cod{build\_joined\_route} cola quatro pedaços, nesta ordem (compare com a figura):
+
+\begin{enumerate}
+  \item a rota do bloco A, \emph{rotacionada} para começar em \cod{(1, BLOCK\_COLS - 1)}. Ela dá a volta no bloco e termina em \cod{(0, BLOCK\_COLS - 1)}, na borda direita;
+  \item o corredor de ida: linha 0, da esquerda para a direita;
+  \item a rota do bloco B, rotacionada para começar em \cod{(0, BLOCK\_COLS + gap)}. Ela termina em \cod{(1, BLOCK\_COLS + gap)}, na borda esquerda;
+  \item o corredor de volta: linha 1, da direita para a esquerda.
+\end{enumerate}
+
+O comprimento total é $200 + 2g$. Com $g = 0$, os dois corredores são listas vazias e os blocos ficam colados.
+
+\subsection*{4.4 A frota}
+
+\begin{lstlisting}
+def make_fleet(name: str, k: int, gap: int) -> list:
+    """Devolve os k drones da configuracao 'cycle' ou 'partition'."""
+\end{lstlisting}
+
+\begin{itemize}
+  \item \cod{"cycle"}: $k$ drones espaçados na rota única, todos com \cod{Cycle(joined\_route)}.
+  \item \cod{"partition"}: \cod{k\_a = (k + 1) // 2} drones espaçados na rota do bloco A e \cod{k\_b = k // 2} na do bloco B.
+        Os drones de A vêm \emph{primeiro} na lista. Com $k$ ímpar, o bloco A fica com um a mais.
+\end{itemize}
+
+Repare que a partição \textbf{não precisa de classe nova}: é a mesma \cod{Cycle}, com rotas diferentes para drones diferentes.
+
+\subsection*{4.5 A simulação}
+
+\begin{lstlisting}
+def simulate(drones: list, monitored: np.ndarray, steps: int,
+             fail_step: int = None, fail_count: int = 0) -> dict:
+    """Devolve {'mean_t': array, 'max_t': array}, so das celulas monitoradas."""
+\end{lstlisting}
+
+Duas mudanças em relação à atividade 4:
+
+\begin{itemize}
+  \item a grade tem o formato da máscara: \cod{np.zeros(monitored.shape, dtype=int)};
+  \item as métricas são \cod{grid[monitored].mean()} e \cod{grid[monitored].max()}.
+\end{itemize}
+
+A falha continua igual: a partir de \cod{fail\_step}, os \cod{fail\_count} \emph{primeiros} drones da lista param.
+Na partição, isso significa drones do bloco A.
+
+\subsection*{4.6 Testes}
+
+Em \cod{run\_tests()}:
+
+\begin{itemize}
+  \item \cod{build\_monitored(10).sum() == 200} e o formato é \cod{(10, 30)};
+  \item para cada rota (bloco A, bloco B e a única, com \cod{gap} 0, 4 e 10): sem células repetidas e todo passo, inclusive o do fim para o começo, anda exatamente 1 (o \cod{assert} de adjacência que você já tem);
+  \item a rota única tem \cod{200 + 2 * gap} células e passa por \emph{todas} as células monitoradas;
+  \item \textbf{equivalência}: com \cod{gap = 0} e $K = 4$, \cod{"cycle"} e \cod{"partition"} dão a mesma ociosidade máxima em regime. Por que isso tem de ser verdade?
+  \item \textbf{fórmula}: para \cod{gap} em \cod{GAPS} e $K = 4$, a máxima em regime do ciclo único é \cod{(200 + 2 * gap) // 4 - 1}.
+\end{itemize}
+
+\subsection*{4.7 Bloco principal}
+
+Três experimentos, cada um com a sua lista \cod{rows} e a sua tabela. Em todos, para \cod{"cycle"} e para \cod{"partition"}.
+
+\textbf{Experimento 1: o corredor cresce.} $K$ = \cod{FLEET}, \cod{gap} em \cod{GAPS}.
+
+\begin{lstlisting}
+gap   config      mean_idleness   max_idleness
+0     cycle               24.50             49
+0     partition             ...            ...
+...
+\end{lstlisting}
+
+\textbf{Experimento 2: a frota cresce.} \cod{gap} = \cod{GAP}, $K$ em \cod{FLEET\_SIZES}.
+
+\begin{lstlisting}
+k     config      mean_idleness   max_idleness
+2     cycle                 ...            ...
+...
+\end{lstlisting}
+
+\textbf{Experimento 3: falha.} $K$ = \cod{FLEET}, \cod{gap} = \cod{GAP}, \cod{fail\_count} em \cod{FAIL\_COUNTS}.
+``Antes'' é o trecho de \cod{WARMUP} a \cod{FAIL\_STEP}; ``depois'', de \cod{FAIL\_STEP + 1000} até o fim.
+
+\begin{lstlisting}
+failed   config      mean_before   max_before   mean_after   max_after
+1        cycle               ...          ...          ...         ...
+...
+\end{lstlisting}
+
+\subsection*{4.8 Figura}
+
+Dois painéis lado a lado, salvos em \cod{cycle\_vs\_partition.png}, eixos lineares, marcador \cod{'o'}, uma linha por configuração:
+ociosidade máxima em função de \cod{gap} (experimento 1) à esquerda e em função de $K$ (experimento 2) à direita.
+
+\section{Depois de rodar, responda em \cod{resultado.txt}}
+
+Respostas com números da tabela, não com adjetivos.
+
+\begin{enumerate}
+  \item Os palpites bateram? Para cada um: o que você previu, o que mediu.
+  \item Experimento 1: quanto a máxima do ciclo único sobe a cada célula a mais de corredor? Isso bate com a sua fórmula do palpite 2?
+  \item Experimento 2: liste, para cada $K$, quem venceu na máxima. Qual é o padrão, e o que os $K$ em que a partição perde têm em comum?
+  \item Com $K = 3$, o ciclo único vence em $g = 10$. Usando as fórmulas, a partir de qual $g$ a partição passaria a vencer? (Não precisa simular.)
+  \item Experimento 3: com 1 falha, quem fica melhor? Com 2 falhas, o que significa o \cod{max\_after} da partição, e por que ele depende de \cod{STEPS}?
+  \item Por que esta atividade não precisou de sementes? Em qual atividade anterior isso também valia?
+  \item Na partição, ninguém cobre o bloco de quem falhou. O que os drones do bloco B precisariam \emph{saber} para ir ajudar, e como essa informação chegaria até eles? Ligue com o que você viu na 4b.
+\end{enumerate}
+
+\end{document}

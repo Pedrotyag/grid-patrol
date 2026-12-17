@@ -15,6 +15,7 @@ e um de Python, e é casada com um artigo clássico da área.
 | `activity-03` | Frota de K drones no mesmo ciclo: espaçada, agrupada e aleatória | Machado et al. (2002) |
 | `activity-04` | Regra reativa (vizinho mais ocioso) e falha de drones | Machado et al. (2002) |
 | `activity-04b` | Regra reativa com memória própria e alcance de comunicação | Machado et al. (2002) |
+| `activity-05` | Ciclo único contra partição num mapa com duas áreas afastadas | Chevaleyre (2004) |
 
 Em cada pasta:
 
